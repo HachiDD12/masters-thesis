@@ -1,32 +1,19 @@
 \chapter{System Overview}
 \label{cha:design}
 
-This chapter describes the system used in our case study. Section~\ref{sec:design_cc} first introduces Cached Context, which organizes prompts so that the cache can find reusable chunks. Section~\ref{sec:design_arch} then describes the end-to-end architecture, from the agent frontend to the serving backend. Section~\ref{sec:profiling} explains how we record and replay agent traffic, and Section~\ref{sec:design_frontend_impl} covers a few implementation details on the frontend side.
-
-\section{Cached Context}
-\label{sec:design_cc}
-\rashmi{This goes after measurement infrastructure}
-Cached Context \rashmi{This terms is confusing. Use something along the lines of boundary identification} is a way of organizing prompts
-% \rashmi{This is basically how to chunk the gathered context, is it not? Is this a new concept or an existing one? Add references to this. If it is new, we need to chat about how to update the writing about this, we should consider bringing it up more clearly in intro for example. But then we will also have to have an evaluation to show the benefits and how exactly we do, that is at least a discussion on different approaches to do it. We will need a longer discussion on this. Let us discuss in our next meeting.}
-% [ADDRESSED, for Rashmi to confirm] Reframed as how CacheBlend's chunk model is applied to agent prompts (not a new caching mechanism); the paragraph on prompt layout below ties it to the measured reuse in Section~\ref{sec:cb_where}.
-rather than a new caching mechanism. The idea is to split each prompt into chunks along context objects, where a context object is a code snippet with a symbol definition, a repository structure tree, or another self-contained piece of context. The caching itself is done by the backend. It looks up each chunk by its content, and when a chunk is reused at a different offset, it corrects the chunk's positional encoding. A cached chunk can therefore be reused wherever it appears in later prompts, which is what we call \emph{position-independent caching}.
-
-To illustrate why the choice of chunk granularity matters, consider the following example. Suppose the agent constructs a prompt after context retrieval, consisting of four parts: system instructions, repository structure, issue description, and a block of relevant code snippets. A naive chunking strategy would treat this prompt as a single unit or divide it into four coarse blocks. With Cached Context, we further decompose the context blocks into finer-grained chunks. The relevant code snippets block, for example, might contain definitions for multiple symbols retrieved by RepoGraph, where each symbol definition is now its own cache chunk.
-
-Now consider a subsequent prompt in the same workflow, but with slightly different localization and a partly different set of code snippets, while most symbols and other blocks remain the same. Under conventional prefix caching, the cache can be reused only when the overlapping content appears identically from the start of the prompt. With Cached Context paired with the backend's position-independent caching, each overlapping symbol definition is a cache hit regardless of where it appears in the new prompt. This is particularly valuable in agentic workflows, where the order and combination of context elements frequently varies across requests.
-
-The layout of the prompt also matters. Since prefix caching only reuses content that matches from the start of the prompt, shared context at the beginning of the prompt can be reused by either mechanism. Shared context that comes after request-specific content, such as an issue description, can only be reused with position-independent caching. As we show in Section~\ref{sec:cb_where}, this second case is where blending's extra reuse comes from in our agent.
+This chapter describes the system we use in our study. Section~\ref{sec:design_arch} describes the end-to-end architecture, from the agent frontend to the serving backend. Section~\ref{sec:profiling} explains how we record and replay agent traffic and measure what the cache does. Section~\ref{sec:design_cc} describes how prompts are split into chunks at the boundaries of context objects, and Section~\ref{sec:design_frontend_impl} covers a few implementation details on the frontend side.
 
 \section{System Architecture}
 \label{sec:design_arch}
 
-\rashmi{This needs to come first.}
+\rashmidone{This needs to come first.}
+% [ADDRESSED, for Rashmi to confirm] Moved to the start of the chapter.
 Figure~\ref{fig:system_arch} shows the overall architecture. We kept the design modular, so that each component can be developed and tested on its own. The rest of this section describes the backend first and then the frontend.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.75\linewidth]{graphs/E2E sys design.png}
-\vspace{0.1in}
+\includegraphics[width=\linewidth]{graphs/system_arch/system_arch.pdf}
+\vspace{0.05in}
   \caption{\small End-to-end system architecture.}
  \label{fig:system_arch}
  \vspace{-0.15in}
@@ -43,7 +30,7 @@ The backend consists of an API server that serves as the entry point for fronten
     \item Return the generated response to the client.
 \end{enumerate}
 
-The backend provides a chat-completion interface that follows the OpenAI API format, so any frontend that uses this API can work with the backend. The only change the frontend needs is to mark the boundaries of context objects in its prompt templates. The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, all samples share one blended copy of the cached state.
+The backend provides a chat-completion interface that follows the OpenAI API format, so any frontend that uses this API can work with the backend. The only change the frontend needs is to mark the boundaries of context objects in its prompt templates (Section~\ref{sec:design_cc}). The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, all samples share one blended copy of the cached state.
 
 \subsection{Adapter Module}
 \label{sec:design_adapter}
@@ -69,7 +56,7 @@ We use RepoGraph as the frontend context retrieval algorithm, integrated with th
 
 RepoGraph enhances the localization phase by providing repository-aware context. Rather than relying solely on file-level search, Agentless can query RepoGraph's code graph to retrieve symbol definitions, call chains, and structural information. This gives the LLM more complete context. For example, when localizing a bug in a function, the model also receives definitions of the symbols referenced by that function.
 
-To support Cached Context, we modify Agentless's prompt generation so that it marks the boundaries of context objects. This exposes the chunk boundaries to the backend adapter without changing what the prompt says. Apart from this change, the frontend is a pluggable component, and any retrieval module that marks chunk boundaries in its prompts can replace RepoGraph + Agentless without changes to the backend.
+We changed Agentless's prompt generation so that it marks where each context object starts and ends (Section~\ref{sec:design_cc}). This tells the adapter where to split the prompt into chunks, without changing what the prompt says.
 
 The agent sends three kinds of requests to the LLM during these steps. \emph{Localization} requests ask the model which files and code regions should be edited. \emph{Greedy repair} requests ask for a single candidate patch. Each greedy repair request is followed by a \emph{sampled repair} request, which sends the same prompt again and asks for several alternative patches in parallel. A sampled repair request is therefore an exact repeat of the request before it. Localization requests for different issues, on the other hand, share repository context but contain different issue text. Since the three types of requests behave very differently under caching, we analyze them separately in Chapter~\ref{cha:eval}.
 
@@ -97,7 +84,24 @@ The server can also \textbf{replay} a trace file: it parses the requests in the 
 \end{itemize}
 
 \paragraph{Cache configurations.}
-The cache can run either with blending or as a standard prefix cache, and the size of the CPU cache that holds the KV state is set for each run. With replay, we can serve the same fixed trace under every combination of mechanism and cache size. This avoids the variation that would come from re-running the agent loop end to end. The case study in Chapter~\ref{cha:eval} is built on this setup.
+The cache can run either with blending or as a standard prefix cache, and the size of the CPU cache that holds the KV state is set for each run. With replay, we can serve the same fixed trace under every combination of mechanism and cache size. This avoids the variation that would come from re-running the agent loop end to end. Our study in Chapter~\ref{cha:eval} is built on this setup.
+
+\section{Chunk Boundary Identification}
+\label{sec:design_cc}
+
+\rashmidone{This goes after measurement infrastructure}
+% [ADDRESSED, for Rashmi to confirm] Moved after Measurement Infrastructure.
+\rashmidone{This terms is confusing. Use something along the lines of boundary identification}
+% [ADDRESSED, for Rashmi to confirm] The term "Cached Context" is gone; the section now describes how chunk boundaries are identified.
+% \rashmi{This is basically how to chunk the gathered context, is it not? Is this a new concept or an existing one? Add references to this. If it is new, we need to chat about how to update the writing about this, we should consider bringing it up more clearly in intro for example. But then we will also have to have an evaluation to show the benefits and how exactly we do, that is at least a discussion on different approaches to do it. We will need a longer discussion on this. Let us discuss in our next meeting.}
+% [ADDRESSED, for Rashmi to confirm] Described as how CacheBlend's chunks are placed in agent prompts, not as a new concept; the paragraph on prompt layout below ties it to the measured reuse in Section~\ref{sec:cb_where}.
+To find reusable parts of a prompt, the cache needs the prompt to be split into chunks, and where the splits fall decides which parts can be reused. We split each prompt at the boundaries of context objects, where a context object is a code snippet with a symbol definition, a repository structure tree, or another self-contained piece of context. The frontend marks where each context object starts and ends, and the adapter splits the prompt at these marks (Section~\ref{sec:design_adapter}). The backend then looks up each chunk by its content, and when a chunk is reused at a different offset, it corrects the chunk's positional encoding. A cached chunk can therefore be reused wherever it appears in later prompts, which is what we call \emph{position-independent caching}.
+
+To illustrate why the choice of chunk granularity matters, consider the following example. Suppose the agent constructs a prompt after context retrieval, consisting of four parts: system instructions, repository structure, issue description, and a block of relevant code snippets. A naive chunking strategy would treat this prompt as a single unit or divide it into four coarse blocks. By splitting at the boundaries of context objects, we further decompose the context blocks into finer-grained chunks. The relevant code snippets block, for example, might contain definitions for multiple symbols retrieved by RepoGraph, where each symbol definition is now its own cache chunk.
+
+Now consider a subsequent prompt in the same workflow, but with slightly different localization and a partly different set of code snippets, while most symbols and other blocks remain the same. Under conventional prefix caching, the cache can be reused only when the overlapping content appears identically from the start of the prompt. With chunks split at context-object boundaries and the backend's position-independent caching, each overlapping symbol definition is a cache hit regardless of where it appears in the new prompt. This is particularly valuable in agentic workflows, where the order and combination of context elements frequently varies across requests.
+
+The layout of the prompt also matters. Since prefix caching only reuses content that matches from the start of the prompt, shared context at the beginning of the prompt can be reused by either mechanism. Shared context that comes after request-specific content, such as an issue description, can only be reused with position-independent caching. As we show in Section~\ref{sec:cb_where}, this second case is where blending's extra reuse comes from in our agent.
 
 \section{Frontend Integration Details}
 \label{sec:design_frontend_impl}
