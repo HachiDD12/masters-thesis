@@ -6,4 +6,4 @@ These are copies, so the thesis does not depend on working directories that are 
 |---|---|
 | `hit_ratio_by_stage_size.pdf`, `hit_ratio_vs_cache_size.pdf`, `speedup_vs_delta_5pct.pdf`, `speedup_vs_delta_grid_prefix.pdf`, `localize_hit_paired_prefix.pdf` | `outline_draft/figure_scripts/outline_figures.py` (data: `graphs/thesis_variance_figures_wss_sweep/_data/`) |
 | `routing_ttft_by_type.pdf` | `outline_draft/figure_scripts/routing_figure.py` (data: `routed_runs/runs/routed_wss5/` via `thesis_kb/analyses/routing_measured.py`) |
-| `length_distribution.pdf` | `graphs/thesis_variance_figures_wss_sweep/wss5/thesis/` (identical at every cache size) |
+| `length_distribution.pdf` | `outline_draft/figure_scripts/length_distribution_540.py` (the 540 requests analyzed; same plotting code as `graphs/thesis_variance_figures_wss_sweep/wss5/thesis/`) |
