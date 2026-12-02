@@ -32,6 +32,29 @@ Table~\ref{tab:routing} compares this routing policy with using a single mechani
 \subsection{Measured Routing}
 \label{sec:rec_measured}
 
-The routed results above are computed by combining per-request measurements from the separate prefix caching and blending runs. In an actual implementation of routing, both kinds of requests are served in the same run. A single cache then holds the KV state of both mechanisms, and their entries compete for the same space.
+The routed results above are computed by combining per-request measurements from the separate prefix caching and blending runs. In an actual implementation of routing, both kinds of requests are served in the same run. They then share one engine and one cache, so the exact repeats and the blended requests compete for the same cache space.
 
-\mytodo{Implement routing by reuse type and run it on the trace at 5\% (and possibly 2\%) of the working set. Report the measured mean TTFT and hit ratios against Table~\ref{tab:routing}, to confirm that the estimated gain holds when both mechanisms share one cache.}
+We implement this router in our serving stack and run it on the trace with a cache of 5\% of the working set. Figure~\ref{fig:routing_arch} shows how the router fits into the system. Greedy repair prompts share no content with earlier requests (Section~\ref{sec:cb_where}), so splitting them into chunks brings no reuse, and the agent sends each repair prompt as a single chunk. The agent also marks each sampled repair request as an exact repeat when it sends it. The router in the API server reads this flag and attaches a recompute ratio to the request: 0 for an exact repeat, and the configured 15\% for every other request. Since a single chunk is stored as a whole, an exact repeat finds its entire prompt in the cache and has nothing to recompute. LMCache loads it with the same loader as prefix caching, which copies the stored KV of each layer into vLLM's GPU cache while the forward pass runs. Every other request is blended before the forward pass, as before. Both kinds of requests use the same chunk keys and the same CPU cache.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{graphs/system_arch/routing_arch.pdf}
+\vspace{0.05in}
+  \caption{\small Routing by reuse type.}
+ \label{fig:routing_arch}
+ \vspace{-0.15in}
+\end{figure}
+
+Figure~\ref{fig:routing_by_type} shows where the routed run saves time compared with prefix caching, broken down by request type. Routing keeps almost all of blending's gain on localization. Localization requests lower the mean TTFT over the trace by 69\,ms under routing and by 75\,ms under blending, and on the 40 localization requests that blending hits, the median speedup over prefix caching is 4.38$\times$ under routing and 4.35$\times$ under blending. Blending alone gives most of this gain back on the exact repeats, which add 67\,ms to the mean TTFT. Routing reduces this cost to 16\,ms. As a result, the routed run has a mean TTFT of 2.050\,s, compared with 2.102\,s for prefix caching and 2.095\,s for blending. It is 2.2\% faster than the better single mechanism and within 1.3\% of the best per-request choice. Sharing the cache does not cost blending any hits either. Every request in the routed run hits exactly the same tokens as under blending alone.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{graphs/case_study/routing_ttft_by_type.pdf}
+\vspace{-0.1in}
+  \caption{\small Mean TTFT saved over prefix caching at a cache size of 5\% of the working set, by request type. Each bar is the contribution of one request type to the mean over the whole trace, so the three types add up to the bar for all requests. Diamonds mark the routed estimate of Table~\ref{tab:routing}.}
+ \label{fig:routing_by_type}
+ \vspace{-0.15in}
+\end{figure}
+
+% Restore with the plain-load (v2) numbers; the 0.161 s below is from the ratio-0 blend path (v1).
+% The measured gain is smaller than the 3.3\% estimated in Table~\ref{tab:routing}, and the whole difference comes from the exact repeats. The estimate assumes that an exact repeat costs as much as under prefix caching, 0.072\,s on average, while in the routed run it costs 0.161\,s.

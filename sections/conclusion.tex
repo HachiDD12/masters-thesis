@@ -19,7 +19,7 @@ Second, blending's extra reuse is the part most affected by cache size. Exact re
 
 Third, the speedup from a blended hit is limited by the recompute ratio. Blending recomputes every token that it could not reuse, and always at least a fixed fraction of the prompt. A request's speedup therefore increases with the fraction of the prompt that is reused, but levels off at about 4.4$\times$. This curve stays the same at every cache size. A smaller cache leads to fewer hits, but each hit gives about the same speedup, and a request that loses its hit runs at prefix-caching speed.
 
-Fourth, when blending is used for every request, it is no faster than prefix caching on this trace, because it also recomputes part of every exact repeat, which prefix caching simply loads. Routing exact repeats to prefix caching and all other requests to blending is faster than either mechanism alone, and is within 0.4\% of choosing the better mechanism for each request.
+Fourth, when blending is used for every request, it is no faster than prefix caching on this trace, because it also recomputes part of every exact repeat, which prefix caching simply loads. Routing exact repeats to prefix caching and all other requests to blending is faster than either mechanism alone, and when we serve both kinds of requests from one cache, it comes within 1.3\% of choosing the better mechanism for each request.
 
 Finally, our frontend evaluation showed that RepoGraph reaches comparable resolve rates with four LLM backends (GPT-4o, o4-mini, Claude 3.5 Sonnet, and Devstral Small), which supports the claim that it is portable across models.
 

@@ -1,0 +1,199 @@
+% Routing architecture figure (Section 4.3.2, fig:routing_arch).
+% Same layout and style as system_arch.tex (Figure 3.1). Components that
+% routing does not touch are drawn faded and without detail.
+% Build:  cd graphs/system_arch && xelatex routing_arch.tex
+\documentclass[tikz,border=1pt]{standalone}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Heros}
+\usetikzlibrary{arrows.meta,calc}
+
+% ---------- palette (as in system_arch.tex) ----------
+\definecolor{ink}{HTML}{262626}
+\definecolor{sub}{HTML}{5E5E5E}
+\definecolor{grpF}{HTML}{F3F4F6}
+\definecolor{grpT}{HTML}{333333}
+\definecolor{feD}{HTML}{3B6AA8}\definecolor{feF}{HTML}{E8EFF8}
+\definecolor{svD}{HTML}{555555}\definecolor{svF}{HTML}{ECECEC}
+\definecolor{lmD}{HTML}{B4500A}\definecolor{lmF}{HTML}{FCEDE0}
+\definecolor{blend}{HTML}{D95F02}\definecolor{prefix}{HTML}{1B9E77}
+% faded (unchanged, shown without detail)
+\definecolor{fdD}{HTML}{C6C9CF}\definecolor{fdF}{HTML}{FAFAFB}\definecolor{fdT}{HTML}{979BA2}
+\definecolor{fdA}{HTML}{B3B7BD}
+% route text colours
+\colorlet{blendT}{blend!85!black}
+\colorlet{prefixT}{prefix!82!black}
+
+% ---------- type ----------
+\newcommand{\Tb}{\normalfont\fontsize{8}{9.6}\selectfont\bfseries\color{ink}}
+\newcommand{\Tc}{\normalfont\fontsize{7.5}{9}\selectfont\color{ink}}
+\newcommand{\Tcb}{\normalfont\fontsize{7.5}{9}\selectfont\bfseries\color{ink}}
+\newcommand{\Ss}{\normalfont\fontsize{6.8}{8.2}\selectfont\color{sub}}
+\newcommand{\G}{\normalfont\fontsize{8.5}{10}\selectfont\bfseries\color{grpT}}
+\newcommand{\Fb}{\normalfont\fontsize{8}{9.6}\selectfont\bfseries\color{fdT}}
+\newcommand{\Fc}{\normalfont\fontsize{7.5}{9}\selectfont\color{fdT}}
+\newcommand{\Fs}{\normalfont\fontsize{6.8}{8.2}\selectfont\color{fdT}}
+
+\tikzset{
+  >={Stealth[length=4pt,width=3.3pt]},
+  every node/.style={inner sep=0pt, outer sep=0pt},
+  box/.style={rounded corners=2.2pt, line width=0.6pt},
+  cont/.style={box, fill=white, draw=#1, line width=0.8pt},
+  leaf/.style 2 args={box, fill=#2, draw=#1},
+  fcont/.style={box, fill=white, draw=fdD, line width=0.8pt},
+  fleaf/.style={box, fill=fdF, draw=fdD},
+  arr/.style={->, line width=0.7pt, draw=ink},
+  darr/.style={<->, line width=0.7pt, draw=ink},
+  farr/.style={->, line width=0.6pt, draw=fdA},
+  fdarr/.style={<->, line width=0.6pt, draw=fdA},
+  rO/.style={->, line width=1.1pt, draw=blend},
+  rG/.style={->, line width=1.1pt, draw=prefix},
+  kvO/.style={<->, line width=1.3pt, draw=blend},
+  kvG/.style={->, line width=1.3pt, draw=prefix},
+}
+
+% \R{name}{style}{x1}{y1}{x2}{y2}: rectangle node with corners (x1,y1)-(x2,y2)
+\newcommand{\R}[6]{%
+  \pgfmathsetmacro{\w}{#5-#3}\pgfmathsetmacro{\h}{#6-#4}%
+  \node[#2, minimum width=\w cm, minimum height=\h cm, anchor=south west]
+    (#1) at (#3,#4) {};}
+% \Lab{node}{title}{sub}: two-line label centred in a box
+\newcommand{\Lab}[3]{%
+  \node[anchor=base] at ($(#1.center)+(0,0.025)$) {#2};
+  \node[anchor=base] at ($(#1.center)+(0,-0.235)$) {#3};}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% Groups
+% =====================================================================
+\fill[grpF, rounded corners=4pt] (0,0) rectangle (4.9,7.2);
+\fill[grpF, rounded corners=4pt] (6.9,0) rectangle (16.0,7.2);
+\node[anchor=base west] at (0.2,6.88) {\G Agent frontend\ \ \Ss RepoGraph + Agentless};
+\node[anchor=base west] at (7.1,6.88) {\G Serving backend\ \ \Ss vLLM + LMCache};
+
+% =====================================================================
+% Agent frontend
+% =====================================================================
+\R{agl}{cont=feD}{0.2}{4.3}{4.7}{6.65}
+\node[anchor=base west] at (0.38,6.3) {\Tb Agentless routine};
+% request types, with the route each one takes
+\R{r1}{leaf={feD}{feF}}{0.4}{5.64}{4.5}{6.06}
+\R{r2}{leaf={feD}{feF}}{0.4}{5.1}{4.5}{5.52}
+\R{r3}{leaf={feD}{feF}}{0.4}{4.5}{4.5}{4.92}
+\foreach \r/\c in {r1/blend, r2/blend, r3/prefix} {
+  \fill[fill=\c, rounded corners=0.6pt] ($(\r.south west)+(0.1,0.09)$) rectangle ($(\r.north west)+(0.17,-0.09)$);
+  }
+\node[anchor=west] at ($(r1.west)+(0.3,0)$) {\Tc Localization};
+\node[anchor=west] at ($(r2.west)+(0.3,0)$) {\Tc Greedy repair};
+\node[anchor=west] at ($(r3.west)+(0.3,0)$) {\Tc Sampled repair};
+\node[anchor=east] at ($(r1.east)+(-0.12,0)$) {\Ss chunked prompt};
+\node[anchor=east] at ($(r2.east)+(-0.12,0)$) {\Ss one chunk};
+\node[anchor=east] at ($(r3.east)+(-0.12,0)$) {\Ss same prompt};
+
+% retrieval (unchanged)
+\R{rg}{fleaf}{0.2}{2.6}{4.7}{3.3}
+\node at (rg) {\Fc RepoGraph};
+\draw[farr] (1.3,4.3) -- node[left=2.5pt] {\Fs query} (1.3,3.3);
+\draw[farr] (3.6,3.3) -- node[right=2.5pt] {\Fs context} (3.6,4.3);
+\def\cx{2.45}\def\rx{1.5}\def\ry{0.17}\def\yb{0.5}\def\yt{1.6}
+\filldraw[fill=fdF, draw=fdD, line width=0.6pt]
+  (\cx-\rx,\yt) -- (\cx-\rx,\yb) arc[start angle=180, end angle=360, x radius=\rx, y radius=\ry]
+  -- (\cx+\rx,\yt);
+\filldraw[fill=white, draw=fdD, line width=0.6pt] (\cx,\yt) ellipse[x radius=\rx, y radius=\ry];
+\node at (\cx,0.98) {\Fc Code-graph store};
+\draw[fdarr] (\cx,\yt+\ry) -- (\cx,2.6);
+
+% =====================================================================
+% Serving backend
+% =====================================================================
+% ---- API server ----
+\R{api}{cont=svD}{7.1}{4.3}{15.8}{6.65}
+\node[anchor=base west] at (7.28,6.3) {\Tb API server\ \ \Fs OpenAI-compatible};
+% router (new)
+\R{rt}{box, fill=white, draw=ink, line width=0.9pt}{7.3}{4.45}{11.0}{6.08}
+\node[anchor=base west] at (7.48,5.8) {\Tcb Router\ \ \Ss reads the agent's flag};
+\node[anchor=west] at (7.48,5.57) {\Tc\color{blendT}$\rightarrow$ recompute ratio 0.15};
+\node[anchor=west] at (7.48,4.71) {\Tc\color{prefixT}$\rightarrow$ recompute ratio 0};
+\draw[fdD, line width=0.5pt, dash pattern=on 2pt off 1.5pt] (7.48,5.14) -- (10.82,5.14);
+% adapter (unchanged)
+\R{ad}{fleaf}{11.25}{4.45}{15.6}{5.6}
+\node[anchor=base west] at (11.43,5.3) {\Fc Adapter};
+\R{c1}{box, fill=white, draw=fdD}{11.43}{4.6}{13.1}{5.03}
+\R{c2}{box, fill=white, draw=fdD}{13.42}{4.6}{14.42}{5.03}
+\R{c3}{box, fill=white, draw=fdD}{14.74}{4.6}{15.42}{5.03}
+\node at (c1) {\Fs extract chunks};
+\node at (c2) {\Fs tokenize};
+\node at (c3) {\Fs stitch};
+\draw[farr] (c1.east) -- (c2.west);
+\draw[farr] (c2.east) -- (c3.west);
+
+% ---- vLLM engine (unchanged) ----
+\R{vl}{fcont}{7.1}{0.3}{9.75}{3.75}
+\node[anchor=base west] at (7.28,3.42) {\Fb vLLM engine};
+\R{mw}{fleaf}{7.3}{2.62}{9.55}{3.2}
+\node at (mw) {\Fc Model workers};
+\R{gk}{fleaf}{7.3}{0.5}{9.55}{2.45}
+\node[anchor=base west] at (7.48,2.12) {\Fc GPU KV cache};
+\foreach \r in {0,1,2} {
+  \foreach \c in {0,...,8} {
+    \fill[fdD!60] ({7.48+\c*0.225},{0.72+\r*0.38}) rectangle ++(0.18,0.29);
+  }
+}
+
+% ---- LMCache ----
+\R{lm}{cont=lmD}{10.55}{0.3}{15.8}{3.75}
+\node[anchor=base west] at (10.73,3.42) {\Tb LMCache};
+\R{ce}{leaf={lmD}{lmF}}{10.75}{2.69}{15.6}{3.24}
+\Lab{ce}{\Tcb Cache engine}{\Ss same chunk keys for both routes}
+% blend path
+\R{gc}{leaf={blend}{blend!9}}{10.75}{1.92}{13.45}{2.54}
+\Lab{gc}{\Tcb GPU connector}{\Ss before the forward pass}
+\R{bl}{leaf={blend}{blend!9}}{13.6}{1.92}{15.6}{2.54}
+\Lab{bl}{\Tcb Blender}{\Ss recomputes 15\%}
+% plain-load path
+\R{ll}{leaf={prefix}{prefix!9}}{10.75}{1.15}{15.6}{1.77}
+\Lab{ll}{\Tcb Prefix-caching loader}{\Ss layer by layer, during the forward pass}
+% shared CPU cache
+\R{ck}{leaf={lmD}{lmF}}{10.75}{0.45}{15.6}{1.0}
+\node[anchor=base west] at (10.93,0.75) {\Tcb CPU KV cache};
+\node[anchor=base west] at (10.93,0.515) {\Ss shared by both routes};
+\foreach \x/\w in {13.62/0.32, 14.0/0.2, 14.26/0.44, 14.76/0.22, 15.04/0.36} {
+  \fill[lmD!36] (\x,0.585) rectangle ++(\w,0.28);
+}
+
+% ---- backend arrows ----
+\draw[darr] (mw.east) -- node[above=2.5pt] {\Ss lookup} (mw.east -| ce.west);
+\draw[kvO] (gk.east |- gc.west) -- (gc.west);
+\draw[kvG] (ll.west) -- (gk.east |- ll.west);
+\draw[rO] (8.1,4.45) -- (8.1,3.75);
+\draw[rG] (8.7,4.45) -- (8.7,3.75);
+\node[anchor=west] at (8.95,4.03) {\Ss recompute ratio travels with the request};
+\draw[farr] (7.5,3.75) -- (7.5,4.3);
+
+% =====================================================================
+% Frontend <-> backend
+% =====================================================================
+\draw[rO] (agl.east |- 0,5.58) -- (rt.west |- 0,5.58);
+\draw[rG] (agl.east |- 0,4.71) -- (rt.west |- 0,4.71);
+\node[anchor=base] at (5.9,5.7) {\Ss\color{blendT} other requests};
+% flag carried by the request
+\node[box, rounded corners=1.5pt, fill=prefix, minimum height=0.29cm, inner xsep=3pt,
+      font=\normalfont\fontsize{6.4}{6.4}\selectfont\bfseries\color{white}] at (5.9,4.71) {exact repeat};
+\draw[farr] (api.west |- 0,6.42) -- (agl.east |- 0,6.42);
+\node[anchor=base] at (5.9,6.52) {\Fs response};
+
+% =====================================================================
+% Legend
+% =====================================================================
+\begin{scope}[shift={(0,-0.36)}]
+  \draw[rO] (2.2,0) -- (2.9,0);
+  \node[anchor=west] at (3.05,0) {\Ss blended request (recompute 15\%)};
+  \draw[rG] (7.2,0) -- (7.9,0);
+  \node[anchor=west] at (8.05,0) {\Ss exact repeat (plain load)};
+  \draw[fdD, line width=0.6pt, fill=fdF, rounded corners=1pt] (11.3,-0.11) rectangle (11.7,0.11);
+  \node[anchor=west] at (11.85,0) {\Ss unchanged, shown without detail};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
