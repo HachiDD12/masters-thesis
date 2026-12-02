@@ -8,7 +8,7 @@ This chapter describes the system we use in our study. Section~\ref{sec:design_a
 
 \rashmidone{This needs to come first.}
 % [ADDRESSED, for Rashmi to confirm] Moved to the start of the chapter.
-Figure~\ref{fig:system_arch} shows the overall architecture. We kept the design modular, so that each component can be developed and tested on its own. The rest of this section describes the backend first and then the frontend.
+Figure~\ref{fig:system_arch} shows the overall architecture. The rest of this section describes the backend first and then the frontend.
 
 \begin{figure}[H]
 \centering
@@ -30,7 +30,7 @@ The backend consists of an API server that serves as the entry point for fronten
     \item Return the generated response to the client.
 \end{enumerate}
 
-The backend provides a chat-completion interface that follows the OpenAI API format, so any frontend that uses this API can work with the backend. The only change the frontend needs is to mark the boundaries of context objects in its prompt templates (Section~\ref{sec:design_cc}). The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, all samples share one blended copy of the cached state.
+The backend provides a chat-completion interface that follows the OpenAI API format. The frontend marks the boundaries of context objects in its prompt templates (Section~\ref{sec:design_cc}). The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, all samples share one blended copy of the cached state.
 
 \subsection{Adapter Module}
 \label{sec:design_adapter}
@@ -74,12 +74,12 @@ Each thread keeps its own operation stack in thread-local storage, so that timin
 \paragraph{Request logging and replay.}
 For debugging and reproducible experiments, the API server also has a request logging module. During a server session, it saves all incoming requests and their responses to a local trace file.
 
-With these traces, we can check which stage of the Agentless routine causes a performance bottleneck. For example, if localization prompts keep getting low cache hit rates, we can adjust the prompt template so that the context lines up better across requests.
+With these traces, we can check which stage of the Agentless routine causes a performance bottleneck. For example, if localization prompts keep getting low cache hit rates, we can adjust the prompt template so that the context lines up better across requests. \frank{Chapter 4 does not use the traces in this way. Should we keep this paragraph?}
 
 The server can also \textbf{replay} a trace file: it parses the requests in the file and sends them to the engine again. Replay allows us to:
 \begin{itemize}
     \item Evaluate on traces captured from a real agent without re-running the full agent pipeline.
-    \item Test specific caching scenarios with small synthetic traces.
+    \item Test specific caching scenarios with small synthetic traces. \frank{Chapter 4 does not use synthetic traces. Should we keep this item?}
     \item Compare different cache configurations on exactly the same workload.
 \end{itemize}
 
@@ -106,18 +106,14 @@ The layout of the prompt also matters. Since prefix caching only reuses content 
 \section{Frontend Integration Details}
 \label{sec:design_frontend_impl}
 
-We also made a few changes on the frontend side that make the system more reliable and make the prompts that reach the backend more realistic.
+This section describes two parts of the frontend setup: how prompts are kept within the model's token limit, and how precomputed repository data is stored.
 
 \subsection{Context Truncation}
 \label{sec:context_truncation}
 
-For complex coding tasks involving multiple files and nested dependencies, the frontend can exceed the model's token limit when constructing a prompt. Originally, prompts were simply cut off at the end once the token limit was reached. This often dropped important instructions (such as output format requirements or validation criteria) from the prompt. Even when the LLM gets enough context to understand the problem, it may still perform poorly because of the missing instructions.
-
-Instead, we use the model's tokenizer to compute the token length of each context block and of the prompt template. Before building the prompt, we truncate the last context block so that it exactly fits the remaining token budget. The template and its instructions therefore always reach the LLM in full. This makes patch generation more reliable when the context is long.
+For tasks that involve many files, the retrieved context can be longer than the model's token limit. If the prompt were simply cut off at the end, the instructions at the end of the template, such as the required output format, would be lost. The frontend therefore uses the model's tokenizer to measure the length of each context block and of the prompt template, and shortens the last context block so that the prompt fits within the token budget. The template and its instructions always reach the LLM in full.
 
 \subsection{Local Store for Precomputed Data}
 \label{sec:local_store}
 
-Building the code graph and repository structure from scratch for every task instance takes a long time. To construct its graph, RepoGraph parses all source files with \texttt{tree-sitter}, finds symbol definitions and references, and builds the dependency graph. For large repositories, this can take several minutes.
-
-We therefore added a local store that caches these data structures. The store is keyed by repository ID and commit hash, so the cached data stays valid for any task on the same version of the code. This helps the most when many issues come from the same repository, which is common in benchmarks such as SWE-bench, or when different agent sessions work on the same repository.
+For each task, RepoGraph builds a code graph and a repository structure. To do this, it parses all source files with \texttt{tree-sitter}, finds symbol definitions and references, and builds the dependency graph, which can take several minutes for a large repository. The frontend keeps these data structures in a local store keyed by repository ID and commit hash, so tasks on the same version of the code reuse them instead of building them again.
