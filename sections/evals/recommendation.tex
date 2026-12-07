@@ -52,7 +52,7 @@ Figure~\ref{fig:routing_by_type} shows where the routed run saves time compared 
 \hspace*{20pt}% centred together with the image: moves it 10pt right
 \includegraphics[width=0.84\linewidth]{graphs/case_study/routing_ttft_by_type_pct.pdf}%
 \vspace{-0.1in}
-  \caption{\small Mean TTFT saved over prefix caching at a cache size of 5\% of the working set, by request type\chg{, as a percentage}. Each bar is the contribution of one request type\chg{, so} the three types add up to the bar for all requests. 
+  \caption{\small Mean TTFT saved over prefix caching at a cache size of 5\% of the working set, by request type\chg{, as a percentage}. Each bar is the contribution of one request type\chg{, so} the three types add up to the bar for all requests. \myx{How do you compute relative speedup? I though you mentioned that sampled repair takes around 100 - 200ms per request, and the slowdown of Blend is around 60ms? Then why is it 3.2\%?}
   %\chg{The routed TTFT of each request is averaged over three runs.}
   }
  \label{fig:routing_by_type}
