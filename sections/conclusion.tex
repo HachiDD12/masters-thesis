@@ -1,7 +1,7 @@
 \chapter{Conclusion}
 \label{cha:conclusion}
 
-In this thesis, we studied position-independent KV cache reuse for an LLM coding agent. We served a repository-aware coding agent with CacheBlend and with prefix caching, and replayed the requests it sends while working on \oldtxt{SWE-bench issues}\chg{Django issues from SWE-bench Verified-mini}\myxdone{SWE-bench or SWE-bench Verified Mini? We need to be exact here. These names refer to very different benchmarks.} at five different cache sizes. Our goal was to understand how much blending improves over prefix caching, which requests benefit from it, and how this depends on the cache size.
+In this thesis, we studied position-independent KV cache reuse for an LLM coding agent. We served a repository-aware coding agent with CacheBlend and with prefix caching, and replayed the requests it sends while working on \oldtxt{SWE-bench issues}\chg{Django issues from SWE-bench Lite}\myxdone{SWE-bench or SWE-bench Verified Mini? We need to be exact here. These names refer to very different benchmarks.} at five different cache sizes. Our goal was to understand how much blending improves over prefix caching, which requests benefit from it, and how this depends on the cache size.
 
 % ---- Old 5.1 "Summary of Contributions" and 5.2 "Summary of Findings", replaced by the condensed 5.1 below
 % (Yixuan's review). Kept here for reference.
@@ -36,9 +36,9 @@ In this thesis, we studied position-independent KV cache reuse for an LLM coding
 
 \chg{On the Django trace we tested, most of the agent's reuse comes from exact repeats, which both prefix caching and blending capture. Blending reuses up to 3.9 percentage points more, all in the localization stage, where prompts for different issues share repository context that comes after their own issue text. The shared localization context is reused long after it is stored, so a smaller cache evicts it before it is reused. Blending keeps most of its extra reuse from 5\% of the working set up, and loses a large part of it at 1\% and 2\%. The speedup from a blended hit is limited by the recompute ratio and levels off at about 4.4$\times$. A smaller cache leads to fewer hits, but each hit gives about the same speedup.}
 
-\chg{When blending is used for every request, it is no faster than prefix caching on this trace, because it also recomputes part of every exact repeat, which prefix caching simply loads. Routing exact repeats to prefix caching and all other requests to blending is faster than either mechanism alone. When we run this routing on the trace, its mean TTFT is within 1.3\% of choosing the better mechanism for each request.} \myxdone{Is it 1.3\% or 0.4\%? I remember in the evaluations you said it was 0.4\%. Double check all the numbers to make sure there are no consistency issues.} \frank{0.4\% was the oracle's estimate, 1.3\% is from actual results}
+\chg{When blending is used for every request, it is no faster than prefix caching on this trace, because it also recomputes part of every exact repeat, which prefix caching simply loads. Routing exact repeats to prefix caching and all other requests to blending is faster than either mechanism alone. When we run this routing on the trace, its mean TTFT is within 0.13\% of choosing the better mechanism for each request.} \myxdone{Is it 1.3\% or 0.4\%? I remember in the evaluations you said it was 0.4\%. Double check all the numbers to make sure there are no consistency issues.} \frank{0.4\% was the oracle's estimate, 0.13\% is from actual results (new run)}
 
-\chg{Finally, our frontend evaluation showed that RepoGraph reaches comparable resolve rates with four LLM backends (GPT-4o, o4-mini, Claude 3.5 Sonnet, and Devstral Small), which supports the claim that it is portable across models.}
+\chg{Finally, our frontend evaluation compared the resolve rates of RepoGraph + Agentless with four LLM backends (GPT-4o, o4-mini, Claude 3.5 Sonnet, and Devstral Small), and the agent resolved issues with all of them.}
 
 \section{Future Work}
 \label{sec:conclusion_future}

@@ -6,7 +6,7 @@ The traces in the previous sections come from a working agent. In this section, 
 \subsection{Setup}
 The evaluation of RepoGraph largely follows the methods of the original paper, where it is utilized as a plug-in component on top of an existing agentic framework. For the purpose of our study, we chose the Agentless procedural framework. The advantage of integrating a procedural framework in lieu of a traditional agent is simplicity and comprehensibility. Agentless deploys a three-phase process of localization, repair, and \oldtxt{patch validation}\chg{reranking}\myxdone{Use the same term as in Sec 2.} \cite{xia2024agentlessdemystifyingllmbasedsoftware}. Intermediate results are transparent between each step, where empty or error responses are immediately identifiable. \oldtxt{This allows for finding bottlenecks and comparing performance across various models at step granularity.}\myxdone{Last sentence: do we perform such analysis here?}
 
-Our goal is to verify the consistency of the integrated agent's accuracy across LLM backends of different parameter sizes and architectures. For this purpose, we conducted experiments for RepoGraph + Agentless using a set of models with different configurations (for details see \hyperref[sec:ch1_eval_model]{Models}).
+Our goal is to \chg{compare} the integrated agent's accuracy across LLM backends of different parameter sizes and architectures. For this purpose, we conducted experiments for RepoGraph + Agentless using a set of models with different configurations (for details see \hyperref[sec:ch1_eval_model]{Models}).
 
 \subsubsection{Metric}
 We adopt resolve rate following the original work as our primary evaluation metric. An instance is considered resolved if (1) the generated patch is successfully applied to the repository and (2) the patched code passes all test suites.
@@ -15,7 +15,7 @@ This metric provides a direct measure of end-to-end task success, capturing not 
 
 \subsubsection{Datasets}
 
-For a comprehensive yet time- and cost-efficient evaluation, we run our experiments on SWE-bench Verified-mini \cite{MariusHobbhahn2025swe-bench-verified-mini}, which is a subset of SWE-bench Verified \cite{chowdhury2024swebenchverified} selected via k-means clustering and linear programming so that the marginal distributions of important scores are preserved. This is a smaller dataset than SWE-bench Lite \cite{yang2024sweagent}, yet high-quality and well-specified, and is capable of reflecting an agent's performance across a spectrum of task difficulties.
+For a comprehensive yet time- and cost-efficient evaluation, we run our experiments on SWE-bench Verified-mini \cite{MariusHobbhahn2025swe-bench-verified-mini}, which is a subset of SWE-bench Verified \cite{chowdhury2024swebenchverified} selected via k-means clustering and linear programming so that the marginal distributions of important scores are preserved. This is a smaller dataset than SWE-bench Lite \cite{jimenez2024swebench}, yet high-quality and well-specified, and is capable of reflecting an agent's performance across a spectrum of task difficulties.
 
 \subsubsection{Models}
 \label{sec:ch1_eval_model}
@@ -23,7 +23,7 @@ To ensure consistency, robustness, and portability of RepoGraph as the repositor
 
 \subsection{Results}
 
-Figure~\ref{fig:repograph_api_perf} shows the distribution of resolve rates for RepoGraph + Agentless with each of the four models on SWE-bench Verified-mini. The integrated agent reaches comparable resolve rates with both the proprietary and the open-source models, which suggests that RepoGraph works across backends and is not tuned to one model family. The Devstral Small results matter the most for this thesis, since Devstral Small is the model we serve in our study (Section~\ref{sec:ch2_eval}).
+Figure~\ref{fig:repograph_api_perf} shows the distribution of resolve rates for RepoGraph + Agentless with each of the four models on SWE-bench Verified-mini. \chg{We compare both proprietary and open-source models. The integrated agent resolves issues with all four of them}, which suggests that RepoGraph works across backends and is not tuned to one model family. The Devstral Small results matter the most for this thesis, since Devstral Small is the model we serve in our study (Section~\ref{sec:ch2_eval}).
 
 \begin{figure}[H]
 \centering
