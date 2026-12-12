@@ -25,3 +25,10 @@
 .claude/
 *.tar
 *.gz
+
+# analysis workspaces (not part of the thesis build)
+thesis_kb/
+graphs/thesis_variance_figures*/
+outline_draft/
+routed_runs/
+wss_sweep_noprof_gcoff/
