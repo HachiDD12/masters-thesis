@@ -14,7 +14,7 @@
 \definecolor{grpT}{HTML}{333333}   % group title
 \definecolor{feD}{HTML}{3B6AA8}\definecolor{feF}{HTML}{E8EFF8}   % agent frontend
 \definecolor{svD}{HTML}{555555}\definecolor{svF}{HTML}{ECECEC}   % serving engine
-\definecolor{lmD}{HTML}{B4500A}\definecolor{lmF}{HTML}{FCEDE0}   % LMCache
+\definecolor{lmD}{HTML}{4A5A6A}\definecolor{lmF}{HTML}{EEF1F4}   % LMCache (neutral: shared by both modes)
 \definecolor{blend}{HTML}{D95F02}\definecolor{prefix}{HTML}{1B9E77} % same as Ch. 4 plots
 \definecolor{msD}{HTML}{6A51A3}\definecolor{msF}{HTML}{F1EEF8}   % measurement
 
@@ -138,17 +138,8 @@
 
 % ---- LMCache ----
 \R{lm}{cont=lmD}{11.05}{0.3}{15.8}{3.75}
-\node[anchor=base west] at (11.23,3.42) {\Tb LMCache};
-% mode: blending or prefix caching
-\def\ma{13.05}\def\mm{14.45}\def\mz{15.6}\def\mb{3.32}\def\mt{3.62}
-\fill[blend!13, rounded corners=1.6pt] (\ma,\mb) rectangle (\mm,\mt);
-\fill[prefix!11, rounded corners=1.6pt] (\mm,\mb) rectangle (\mz,\mt);
-\fill[blend!13] (\mm-0.1,\mb) rectangle (\mm,\mt);
-\fill[prefix!11] (\mm,\mb) rectangle (\mm+0.1,\mt);
-\draw[svD!60, line width=0.5pt, rounded corners=1.6pt] (\ma,\mb) rectangle (\mz,\mt);
-\draw[svD!60, line width=0.5pt] (\mm,\mb) -- (\mm,\mt);
-\node at ({(\ma+\mm)/2},{(\mb+\mt)/2}) {\normalfont\fontsize{6.6}{6.6}\selectfont\bfseries\color{blend!85!black}CacheBlend};
-\node at ({(\mm+\mz)/2},{(\mb+\mt)/2}) {\normalfont\fontsize{6.6}{6.6}\selectfont\bfseries\color{prefix!85!black}Prefix};
+\node[anchor=base west] at (11.23,3.42) {\Tb LMCache\ \ \Ss CacheBlend or prefix caching};
+% mode: blending or prefix caching (only the Blender is specific to blending)
 
 \R{ce}{leaf={lmD}{lmF}}{11.25}{2.42}{15.6}{3.12}
 \Lab{ce}{\Tcb Cache engine}{\Ss looks up chunks by content}
@@ -198,12 +189,14 @@
 % Legend
 % =====================================================================
 \begin{scope}[shift={(0,-0.36)}]
-  \node[prof] at (2.6,0) {};
-  \node[anchor=west] at (2.75,0) {\Ss instrumented by the per-request profiler};
-  \draw[kv] (7.35,0) -- (8.05,0);
-  \node[anchor=west] at (8.2,0) {\Ss KV cache transfer};
-  \draw[msD, dashed, line width=0.6pt, fill=msF] (10.65,-0.11) rectangle (11.05,0.11);
-  \node[anchor=west] at (11.2,0) {\Ss request recording and replay};
+  \node[prof] at (0.55,0) {};
+  \node[anchor=west] at (0.7,0) {\Ss instrumented by the per-request profiler};
+  \draw[kv] (5.3,0) -- (6.0,0);
+  \node[anchor=west] at (6.15,0) {\Ss KV cache transfer};
+  \draw[msD, dashed, line width=0.6pt, fill=msF] (8.45,-0.11) rectangle (8.85,0.11);
+  \node[anchor=west] at (9.0,0) {\Ss request recording and replay};
+  \draw[blend, line width=0.6pt, fill=blend!9, rounded corners=1.2pt] (12.45,-0.11) rectangle (12.85,0.11);
+  \node[anchor=west] at (13.0,0) {\Ss used only with CacheBlend};
 \end{scope}
 
 \end{tikzpicture}
