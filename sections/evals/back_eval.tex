@@ -20,7 +20,7 @@ Figure~\ref{fig:length_dist} shows the distribution of request lengths. The medi
 \centering
 \includegraphics[width=0.7\linewidth]{graphs/case_study/length_distribution.pdf}
 \vspace{-0.1in}
-  \caption{\small Request length distribution of the trace ($n = 540$).}
+  \caption[Request length distribution of the trace.]{\small Request length distribution of the trace ($n = 540$).}
  \label{fig:length_dist}
  \vspace{-0.15in}
 \end{figure}
@@ -103,7 +103,7 @@ So far we have looked at how much of the prompts blending reuses. We now look at
 \centering
 \includegraphics[width=0.66\linewidth]{graphs/case_study/speedup_vs_delta_5pct.pdf}
 \vspace{-0.1in}
-  \caption{\small TTFT speedup of blending over prefix caching against hit-ratio gain $\delta$, for all 540 requests, with sampled repair requests shown separately, at a cache size of 5\% of the working set. The shaded region marks hits where blending reuses more than 85\% of the prompt.}
+  \caption[TTFT speedup of blending over prefix caching against hit-ratio gain, at a cache size of 5\% of the working set.]{\small TTFT speedup of blending over prefix caching against hit-ratio gain $\delta$, for all 540 requests, with sampled repair requests shown separately, at a cache size of 5\% of the working set. The shaded region marks hits where blending reuses more than 85\% of the prompt.}
  \label{fig:speedup_delta}
  \vspace{-0.15in}
 \end{figure}
@@ -130,7 +130,7 @@ Figure~\ref{fig:speedup_delta_grid} plots the speedup of blending over prefix ca
 \centering
 \includegraphics[width=\linewidth]{graphs/case_study/localize_hit_paired_prefix.pdf}
 \vspace{-0.1in}
-  \caption{\small The 45 localization requests that get a hit under blending with the largest cache (160\,GiB), followed across cache sizes. Hollow markers have no blending hit at that size.}
+  \caption[Localization requests that get a hit under blending, followed across cache sizes.]{\small The 45 localization requests that get a hit under blending with the largest cache (160\,GiB), followed across cache sizes. Hollow markers have no blending hit at that size.}
  \label{fig:localize_paired}
  \vspace{-0.15in}
 \end{figure}
