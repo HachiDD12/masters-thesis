@@ -30,7 +30,7 @@ The backend consists of an API server that serves as the entry point for fronten
     \item Return the generated response to the client.
 \end{enumerate}
 
-The backend provides a chat-completion interface that follows the OpenAI API format. The frontend marks the boundaries of context objects, which are the self-contained pieces of context in a prompt such as a code snippet or a repository structure tree, in its prompt templates (Section~\ref{sec:design_cc}). The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, the engine blends the cached KV of the prompt once and copies the result to every sample, instead of blending it again for each sample.
+The backend provides a chat-completion interface that follows the OpenAI API format. In its prompt templates, the frontend marks the boundaries of context objects (Section~\ref{sec:design_cc}), which are the self-contained pieces of context in a prompt, such as a code snippet or a repository structure tree. The cache reuses a chunk wherever it appears in a prompt. When the agent samples several answers from the same prompt, the engine blends the cached KV of the prompt once and copies the result to every sample, instead of blending it again for each sample.
 
 \subsection{Adapter Module}
 \label{sec:design_adapter}

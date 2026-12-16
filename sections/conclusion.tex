@@ -1,7 +1,7 @@
 \chapter{Conclusion}
 \label{cha:conclusion}
 
-In this thesis, we studied position-independent KV cache reuse for an LLM coding agent. We served a repository-aware coding agent with CacheBlend and with prefix caching, and replayed the requests it sends while working on Django issues from SWE-bench Lite at five different cache sizes. Our goal was to understand how much blending improves over prefix caching, which requests benefit from it, and how this depends on the cache size.
+In this thesis, we studied position-independent KV cache reuse for an LLM coding agent. We served a repository-aware coding agent with CacheBlend and with prefix caching, and, at five different cache sizes, replayed the requests it sends while working on Django issues from SWE-bench Lite. Our goal was to understand how much blending improves over prefix caching, which requests benefit from it, and how this depends on the cache size.
 
 % ---- Old 5.1 "Summary of Contributions" and 5.2 "Summary of Findings", replaced by the condensed 5.1 below
 % (Yixuan's review). Kept here for reference.
@@ -43,7 +43,6 @@ When blending is used for every request, it is no faster than prefix caching on 
 \section{Future Work}
 \label{sec:conclusion_future}
 
-\
 The routing result in Section~\ref{sec:recommendation} suggests that the same decision could be built into the serving engine itself. The engine could have a fast path that recognizes an exact repeat of a stored prompt and loads it without blending, so that it no longer needs a signal from the agent. More generally, the recompute ratio could be set per request instead of being fixed. An exact repeat does not need any recomputation, and Section~\ref{sec:cb_worth} shows that the recompute ratio limits the speedup of a hit at a new position. The layout of the agent's prompts is another design choice worth exploring. Shared context placed before request-specific content can be reused by prefix caching, while shared context placed after it needs blending, so the agent's prompts and the cache could be designed together. Lastly, this thesis measured reuse and latency only. The accuracy evaluation in Section~\ref{sec:ch1_eval} covers only the agent frontend, which produces the requests we replay and therefore decides how much of them can be reused, and its runs do not use blending. How blending's chunk boundaries affect the quality of the agent's outputs was in scope of this work.
 
 Our trace comes from a single agent working on a single repository. How much reuse blending finds depends on the workload, for example on how often the agent's tasks share repository context and how far apart in time they arrive. A simulator that replays a trace through the cache's lookup and eviction policy could be used to study traces from larger and smaller repositories without serving them on GPUs. Repeating the study with a different context retrieval module, for example one based on agentic search instead of static graph queries, would also show how much of the reuse we measured depends on how RepoGraph + Agentless builds its prompts.

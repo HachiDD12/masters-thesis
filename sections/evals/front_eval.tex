@@ -6,12 +6,12 @@ The traces in the previous sections come from a working agent. In this section, 
 
 
 \subsection{Setup}
-The evaluation of RepoGraph largely follows the methods of Ouyang et al.~\cite{ouyang2025repographenhancingaisoftware}, where it is utilized as a plug-in component on top of an existing agentic framework. For the purpose of our study, we chose the Agentless procedural framework. The advantage of integrating a procedural framework in lieu of a traditional agent is simplicity and comprehensibility. Agentless deploys a three-phase process of localization, repair, and reranking \cite{xia2024agentlessdemystifyingllmbasedsoftware}. Intermediate results are transparent between each step, where empty or error responses are immediately identifiable.
+The evaluation of RepoGraph largely follows the methods of Ouyang et al.~\cite{ouyang2025repographenhancingaisoftware}, where it is utilized as a plug-in component on top of an existing agentic framework. For the purpose of our study, we chose the Agentless procedural framework. The advantage of integrating a procedural framework in lieu of a traditional agent is simplicity and comprehensibility. Agentless deploys a three-phase process of localization, repair, and reranking \cite{xia2024agentlessdemystifyingllmbasedsoftware}. Intermediate results are transparent after each step, where empty or error responses are immediately identifiable.
 
 Our goal is to compare the integrated agent's accuracy across LLM backends of different parameter sizes and architectures. For this purpose, we conducted experiments for RepoGraph + Agentless using a set of models with different configurations (for details see Section~\ref{sec:ch1_eval_model}).
 
 \subsubsection{Metric}
-We adopt resolve rate following Ouyang et al.~\cite{ouyang2025repographenhancingaisoftware} as our primary evaluation metric. An instance is considered resolved if (1) the generated patch is successfully applied to the repository and (2) the patched code passes all test suites.
+Following Ouyang et al.~\cite{ouyang2025repographenhancingaisoftware}, we adopt the resolve rate as our primary evaluation metric. An instance is considered resolved if (1) the generated patch is successfully applied to the repository and (2) the patched code passes all test suites.
 
 This metric provides a direct measure of end-to-end task success, capturing not only whether a patch is syntactically correct but also whether it integrates cleanly into the repository and satisfies the intended functionality. Compared to intermediate measures such as code similarity or partial compilation success, the resolve rate reflects the practical utility of the generated patches and therefore serves as a good indicator of real-world performance.
 
